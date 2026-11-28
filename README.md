@@ -1,79 +1,101 @@
-# ALPR didático — Projeto Aplicado Longitudinal (PDI, M2)
+# ALPR didático — Projeto Aplicado Longitudinal (PDI)
 
-**Problema:** localizar a placa de um veículo em uma imagem e segmentar/reconhecer seus caracteres (ALPR).  
-**Etapa:** M2 — implementação parcial com avaliação quantitativa contra a anotação do dataset.  
+**Problema:** localizar a placa de um veículo em uma foto de pedágio e segmentar/reconhecer seus caracteres (ALPR clássico, sem treinamento).  
+**Entrada → saída:** imagem 1280×720 (carro ou moto) → caixa da placa, 4 cantos, placa retificada, componentes de caracteres e texto lido.  
+**Etapa:** M3 final — cadeia completa (localizar → cantos estimados → retificar → segmentar → OCR), avaliada num teste independente de 200 imagens.  
 **Integrantes:** José Vitor da Rosa (`j0se-R`), Kauã Kovalski de Campos (`Kovalskiiii`), Emanuel Muller Bueno (`Emanuel-Muller`).  
-**Tecnologias:** Python 3.10+ e OpenCV. *Mudança em relação à M1:* a proposta previa C++; o grupo passou para Python por maior facilidade de desenvolvimento e experimentação do grupo (OpenCV tem a mesma API em ambas).
+**Tecnologias:** Python 3.10+ (testado 3.14), OpenCV 5.1, numpy, Tesseract 5 (pytesseract). *Mudança em relação à M1:* a proposta previa C++; o grupo passou para Python por facilidade de desenvolvimento (a API do OpenCV é equivalente).  
+**Relatórios:** [`docs/relatorio_final.md`](docs/relatorio_final.md) (final) · [`docs/proposta.md`](docs/proposta.md) (proposta inicial).  
+**Vídeo da apresentação (M3-B):** **[link do YouTube, não listado — a preencher]**
 
 ## Estágio atual
 
-| Etapa | Estado |
-|---|---|
-| Entrada: leitura de imagens + anotação (texto, layout, 4 cantos) | Implementado |
-| Detecção da placa (contornos + filtro geométrico), 2 configurações, IoU | Implementado, **resultado fraco** (ver relatório) |
-| Retificação por perspectiva | Implementado, **usando os cantos anotados** (entrada "oráculo"); estimar os cantos automaticamente é M3 |
-| Segmentação de caracteres (limiar fixo × Otsu × adaptativo → abertura → componentes) | Implementado e avaliado (erro de contagem vs. 7 caracteres) |
-| Descritores por componente (área, perímetro, caixa, aspecto, centroide) | Implementado (`results/descritores_componentes.csv`) |
-| Haar Cascade, OCR | Pendentes (M3) |
+Cadeia executável de ponta a ponta, com métrica própria por etapa. Resultados no **teste** (200 imagens sorteadas, 50 por categoria, nunca usadas para ajuste; `results/m3_teste/`, `results/m3_teste_exp/`):
 
-Resultado principal (17 imagens de avaliação, erro absoluto médio na contagem de caracteres): fixo 1,53 · Otsu 1,47 · **adaptativo 0,41**. Detalhes, falhas e limitações em [`docs/relatorio_m2.md`](docs/relatorio_m2.md).
+| Etapa | Método final | Baseline | **Final** |
+|---|---|---:|---:|
+| Localização (IoU ≥ 0,5) | Sobel + morfologia, escalas 2×/1×, candidatos ranqueados pela segmentação (detector D) | 63/200 | **113/200** (precisão = revocação = 0,57) |
+| Cantos | Caixa + prior de proporção 40:13 | — | 6,5 px (carros) · 17,7 px (motos) |
+| Caracteres (7; motos 3+4) | CLAHE + limiar adaptativo + componentes | 30/200 | **91/200** |
+| Placa lida inteira | Tesseract por linha + correção de formato | 6/200 | **23/200** |
+
+Por categoria (placa lida, cadeia automática): carros BR 18/50, carros Mercosul 5/50, motos 0/100. Gargalos: cantos das motos e fonte Mercosul no OCR. Detalhes, ablações e análise de erros no [relatório final](docs/relatorio_final.md).
 
 ## Dados
 
-Amostra de 26 imagens do RodoSol-ALPR (1280×720): 8 carros-br, 9 motos-br, 9 motos-me; 17 padrão brasileiro e 9 Mercosul. Origem, licença, seleção e divisão ajuste/avaliação estão em [`dataset/README.md`](dataset/README.md) e no relatório. **As imagens do dataset não são versionadas**; veja `dataset/README.md` para obtê-las e colocá-las em `dataset/`.
+[RodoSol-ALPR](https://github.com/raysonlaroca/rodosol-alpr-dataset) completo (20.000 imagens, 4 pastas de 5.000), uso acadêmico mediante acordo de licença. **As imagens não são versionadas**; veja em [`dataset/README.md`](dataset/README.md) como obtê-las. Versionadas ficam só as listas de IDs:
+
+| Lista | Imagens | Uso |
+|---|---|---|
+| `dataset/split.csv` | 26 | Exclusão: imagens usadas nas etapas anteriores, fora dos sorteios |
+| `dataset/ajuste_m3.csv` | 200 | Ajuste dos parâmetros da M3 (semente 7) |
+| `dataset/amostra_m3.csv` | 200 | **Teste final** (semente 2026) |
 
 ## Instalação
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1   |   Linux/macOS: source .venv/bin/activate
+# Linux/macOS: source .venv/bin/activate   |   Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
+OCR: instale também o binário **Tesseract** (Arch: `sudo pacman -S tesseract tesseract-data-eng`; Ubuntu: `sudo apt install tesseract-ocr`; Windows: instalador UB-Mannheim e adicionar ao PATH). Sem ele o pipeline roda, mas `texto_lido` fica vazio.
+
 ## Execução reproduzível
 
+Com o dataset em `dataset/<pasta>/img_*.jpg` (+ `.txt`), monte as pastas de trabalho (links simbólicos a partir das listas):
+
 ```bash
-python src/pipeline.py --dataset dataset --output results   # experimentos 1 e 2 (~1 min)
-python src/make_figures.py --results results --out docs/figs # figuras do relatório
+python src/amostra_m3.py                                                          # teste  -> dataset_m3/
+python src/amostra_m3.py --semente 7 --excluir dataset/amostra_m3.csv \
+       --saida-lista dataset/ajuste_m3.csv --pasta-links dataset_ajuste_m3        # ajuste -> dataset_ajuste_m3/
 ```
 
-Exemplo mínimo: com `dataset/cars-br/img_000004.jpg` (+ `.txt`) presente, `results/segmentacao/img_000004/` contém `01_placa_retificada.png`, `02_clahe.png`, `03_mascara_<método>.png`, `04_abertura_<método>.png` e `05_componentes_<método>.png`, e `results/metricas_segmentacao.csv` registra `n_detectado = 7` para os três métodos.
+Depois:
 
-Saídas: `results/metricas_deteccao.csv`, `resumo_deteccao.csv`, `metricas_segmentacao.csv`, `resumo_segmentacao_por_conjunto.csv`, `resumo_segmentacao_por_tipo.csv`, `descritores_componentes.csv`, `split.csv`, e imagens em `results/deteccao/` e `results/segmentacao/`.
+```bash
+python -m unittest discover -s tests -v                                                    # 14 verificações
+python src/pipeline.py     --dataset dataset_m3 --output results/m3_teste --split-file dataset/split.csv
+python src/experimentos.py --dataset dataset_m3 --output results/m3_teste_exp --split-file dataset/split.csv
+python src/experimentos.py --dataset dataset_ajuste_m3 --output results/m3_ajuste --split-file dataset/split.csv
+python src/make_figures.py --results results/m3_teste --out docs/figs
+```
 
-O experimento exploratório anterior (montagem de 20 recortes, sem referência) foi preservado em `src/exploratorio_montagem.py` e `results/exploratorio_montagem/` (roda com `imagens/input/samples-cropped.png`); não entra nas conclusões da M2.
+**Não use `--dataset dataset`**: processaria as 20.000 imagens (horas). Opcional: `--corner-method caixa|minarearect` no `pipeline.py`.
+
+**Exemplo mínimo:** para `img_000029` (carro, em `dataset_m3/cars-br/`), `results/m3_teste/cadeia/img_000029/automatica/` traz `01_cantos.jpg` (verde: anotados; vermelho: estimados), `02_retificada.png` e `03_componentes.png`; `results/m3_teste/quadro_por_imagem.csv` registra `localizada=1`, `n_componentes=7` e `texto_lido=OYX4758` (correto).
+
+A coluna `escura` marca cenas com brilho médio < 65 (heurística para "noturnas").
 
 ## Estrutura
 
 ```text
 .
 ├── README.md  requirements.txt  .gitignore
-├── dataset/              # README + amostra local (imagens não versionadas)
-├── docs/                 # proposta.md, relatorio_m2.md, figs/
-├── imagens/input/        # montagem do experimento exploratório
-├── src/                  # pipeline.py, make_figures.py, exploratorio_montagem.py
-└── results/              # CSVs, deteccao/, segmentacao/, exploratorio_montagem/
+├── dataset/       # README + listas versionadas (split.csv, ajuste_m3.csv, amostra_m3.csv); imagens não versionadas
+├── docs/          # proposta.md, relatorio_final.md, figs/
+├── src/           # pipeline.py, experimentos.py, amostra_m3.py, make_figures.py
+├── tests/         # test_pipeline.py
+└── results/
+    ├── m3_teste/          # pipeline final no teste (CSVs; imagens geradas ficam fora do Git)
+    ├── m3_teste_exp/      # baseline e ablações no teste (tabela_consolidada.md)
+    └── m3_ajuste/         # baseline e ablações no ajuste
 ```
 
-## Evolução desde a M1 e feedback
-
-Ver seção 2 do relatório. **Pendente (grupo):** colar o feedback real recebido na M1 e a ação tomada para cada item.
-
-## Plano para M3
-
-Detecção automática dos cantos (para retificar sem oráculo), comparação com Haar Cascade, tratamento de placas pequenas/2 linhas, OCR (Tesseract) com avaliação por placa exata e erro por caractere, anotação de caixas de caracteres para IoU/Dice, ampliação do conjunto. Tarefas e responsáveis na seção 8 do relatório.
+Fora do Git (`.gitignore`): as imagens do dataset, as pastas de links (`dataset_m3/`, `dataset_ajuste_m3/`) e as imagens geradas em `results/*/deteccao|segmentacao|cadeia/`, que mostram placas reais e são recriadas pelo `pipeline.py`.
 
 ## Contribuições
 
-A preencher pelo grupo, com evidências (tabela na seção 9 do relatório).
+A preencher pelo grupo, com evidências (tabela na seção 11 do relatório final).
 
-## Vídeo M2
+## Uso de IA generativa (a preencher pelo grupo)
 
-Link do YouTube não listado: **a inserir após a gravação**.
+| Ferramenta | Finalidade | Materiais modificados ou gerados | Link da conversa | Como foi verificado |
+|---|---|---|---|---|
+| | | | | |
+| | | | | |
 
-## Uso de IA generativa
-
-Para a etapa M2, foi utilizado o Claude (Anthropic), na criação da estrutura de pastas do projeto e para redigir o documento "README.md".
+*Se não houve uso de IA generativa, registrar aqui: __________.*
 
 ## Referências
 
