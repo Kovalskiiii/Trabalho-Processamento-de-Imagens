@@ -1,8 +1,4 @@
+# Testado com Python 3.14.6, opencv-python 5.1.0 (números de segmentação variam um pouco com a versão), numpy 2.5.5, pytesseract 0.3.13, Tesseract 5.5.3
 opencv-python>=4.8
 numpy>=1.24
-
-#python -m venv .venv
-#source .venv/bin/activate
-#python -m pip install -r requirements.txt
-#python src/pipeline.py --dataset dataset --output results
-#python src/make_figures.py --results results --out docs/figs
+pytesseract>=0.3.10   # exige o binário Tesseract instalado no sistema (ver README)
