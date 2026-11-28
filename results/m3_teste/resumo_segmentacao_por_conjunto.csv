@@ -1,0 +1,4 @@
+conjunto,config,n_imagens,erro_abs,acerto_exato,estrutura_ok
+avaliacao,adaptativo,200,0.64,0.67,0.665
+avaliacao,fixo,200,2.77,0.37,0.365
+avaliacao,otsu,200,1.46,0.565,0.565

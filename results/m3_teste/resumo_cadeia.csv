@@ -1,0 +1,13 @@
+cadeia,conjunto,n_imagens,localizada,iou,erro_cantos_px,estrutura_ok,geometria_consistente,erro_char,placa_correta,tipo,escura
+automatica,avaliacao,200,0.565,0.457,101.26,0.455,0.425,4.47,0.115,,
+oraculo,avaliacao,200,1.0,1.0,0.0,0.665,0.655,2.525,0.255,,
+automatica,,100,0.61,0.497,74.086,0.61,0.59,2.98,0.23,car,
+automatica,,100,0.52,0.417,128.433,0.3,0.26,5.96,0.0,motorcycle,
+oraculo,,100,1.0,1.0,0.0,0.73,0.72,2.03,0.35,car,
+oraculo,,100,1.0,1.0,0.0,0.6,0.59,3.02,0.16,motorcycle,
+automatica,,176,0.568,0.457,90.609,0.477,0.449,4.335,0.125,,0
+automatica,,24,0.542,0.453,179.367,0.292,0.25,5.458,0.042,,1
+oraculo,,176,1.0,1.0,0.0,0.693,0.682,2.591,0.261,,0
+oraculo,,24,1.0,1.0,0.0,0.458,0.458,2.042,0.208,,1
+automatica_so_localizadas,,61,,,6.498,0.787,0.787,1.852,0.328,car,
+automatica_so_localizadas,,52,,,17.721,0.481,0.462,5.327,0.0,motorcycle,
