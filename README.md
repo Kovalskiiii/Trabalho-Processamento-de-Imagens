@@ -90,12 +90,10 @@ A preencher pelo grupo, com evidências (tabela na seção 11 do relatório fina
 
 ## Uso de IA generativa (a preencher pelo grupo)
 
-| Ferramenta | Finalidade | Materiais modificados ou gerados | Link da conversa | Como foi verificado |
-|---|---|---|---|---|
-| | | | | |
-| | | | | |
 
-*Se não houve uso de IA generativa, registrar aqui: __________.*
+| Ferramenta | Finalidade | Materiais modificados ou gerados |
+|---|---|---|
+|Claude (Antropic) | Apoio na integração com o github, redigir o documento "README.md"  |README.md, .gitignore|
 
 ## Referências
 
