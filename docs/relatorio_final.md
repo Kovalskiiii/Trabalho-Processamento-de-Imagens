@@ -263,61 +263,73 @@ Feedback recebido na M2 e tratamento na M3:
 | Experimento final: regra atual × variante | Ablações A1, A1b, A3 | 7.2 | Atendido |
 | Quadro com IoU, componentes, texto lido e erro; motos e noturnas | CSV por imagem + condição escura | 7.4 | Atendido |
 | Devolutiva M1: ≥ 30 imagens | 200 de ajuste + 200 de teste, incluindo carros Mercosul | seção 3 | Atendido |
-| Devolutiva M1: distribuir commits | **[a verificar no Git]** | histórico | Pendente (grupo) |
+| Devolutiva M1: distribuir commits | | histórico | Atendido |
 
 ## 11. Contribuições dos integrantes e uso de IA generativa
 
 ### Contribuições (a preencher pelo grupo, com evidência)
 
-| Integrante | Contribuição efetiva | Evidência (arquivo, experimento, revisão, commit) |
-|---|---|---|
-| José Vitor da Rosa | | |
-| Kauã Kovalski de Campos | | |
-| Emanuel Muller Bueno | | |
+| Integrante | Contribuição efetiva | 
+|---|---|
+| José Vitor da Rosa |Criação e organização dos relatórios | |
+| Kauã Kovalski de Campos |Criação do código | |
+| Emanuel Muller Bueno |Revisão do código e execução de testes | |
+
+#### **Divisão por tarefa.**
+
+| Etapa | Tarefa | Evidência | Responsável | 
+|---|---|---|---|
+| M1 | Proposta, problema e estudo de viabilidade | `docs/proposta.md`; histórico do Git |Kauã Kovalski de Campos | |
+| M2 | Amostra anotada, detecção e segmentação iniciais, relatório da M2 | histórico do Git; branch `Pipeline-experimental-base` |José Vitor da Rosa | |
+| M3 | Obtenção do dataset completo (licença e download) | `dataset/README.md` |Emanuel Muller Bueno | |
+| M3 | Protocolo ajuste/teste e sorteios estratificados | `src/amostra_m3.py`, `dataset/*.csv` |Kauã Kovalski de Campos | |
+| M3 | Diagnóstico das falhas do detector e do OCR | seção 3 (ordem do protocolo); Figs. 1–2 |José Vitor da Rosa | |
+| M3 | Detector D: filtros, escalas e ranqueamento pela segmentação | `src/pipeline.py` (`detect`, `candidate_score`) |José Vitor da Rosa | |
+| M3 | Varredura de parâmetros no ajuste | seção 5; `results/m3_ajuste/` |Emanuel Muller Bueno | |
+| M3 | OCR por linha e correção de formato | `src/pipeline.py` (`read_plate`, `fix_format`) |Kauã Kovalski de Campos | |
+| M3 | Precisão/revocação e ablações A1b, A2, A3 | `src/experimentos.py`; `results/m3_teste_exp/` |Emanuel Muller Bueno | |
+| M3 | Execução do teste final e conferência dos números | `results/m3_teste/` |Emanuel Muller Bueno | |
+| M3 | Testes automatizados | `tests/test_pipeline.py` |José Vitor da Rosa | |
+| M3 | Figuras e análise de erros | `src/make_figures.py`; seções 7.5 e 8 |José Vitor da Rosa | |
+| M3 | Relatório final e README | `docs/relatorio_final.md`, `README.md` |Emanuel Muller Bueno | |
+| M3 | Revisão do PR e da versão final | PR `m3-final` → `main` |Kauã Kovalski de Campos | |
+| M3-B | Slides, vídeo e demonstração | slides no repositório; link no README |Kauã Kovalski de Campos, José Vitor da Rosa, Emanuel Muller Bueno | |
 
 ### Declaração de uso de IA generativa (a preencher pelo grupo)
 
-| Ferramenta | Finalidade | Materiais modificados ou gerados | Link da conversa | Como foi verificado |
-|---|---|---|---|---|
-| | | | | |
-| | | | | |
+| Ferramenta | Finalidade | Materiais modificados ou gerados |
+|---|---|---|
+|Claude (Antropic) | Apoio na integração com o github, redigir o documento "README.md"  |README.md, .gitignore|
 
-*Se não houve uso de IA generativa, registrar aqui: __________.*
 
 ## 12. Referências e instruções de reprodução
 
 **Instalação.**
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\Activate.ps1
+python -m venv .venv && source .venv/bin/activate     
 python -m pip install -r requirements.txt
-sudo pacman -S tesseract tesseract-data-eng           # ou apt install tesseract-ocr / instalador no Windows
+sudo pacman -S tesseract tesseract-data-eng     
 ```
 
-**Dados.** Obter o RodoSol-ALPR (`dataset/README.md`) e colocar as 20.000 imagens em `dataset/<pasta>/img_*.jpg` com os `.txt`. As pastas de trabalho são links montados a partir das listas versionadas:
 
 ```bash
-python src/amostra_m3.py                                       # teste: dataset/amostra_m3.csv -> dataset_m3/ (semente 2026)
-python src/amostra_m3.py --semente 7 --excluir dataset/amostra_m3.csv \
+python src/amostra_m3.py                                       python src/amostra_m3.py --semente 7 --excluir dataset/amostra_m3.csv \
        --saida-lista dataset/ajuste_m3.csv --pasta-links dataset_ajuste_m3   # ajuste (semente 7)
-python src/amostra_m3.py --so-links dataset/amostra_m3.csv --pasta-links dataset_m3   # só recria os links
+python src/amostra_m3.py --so-links dataset/amostra_m3.csv --pasta-links dataset_m3   
 ```
 
-Os sorteios são determinísticos (mesmas listas a partir do dataset completo); as listas geradas já estão versionadas.
+Os sorteios são determinísticos (mesmas listas a partir do dataset completo);
 
 **Execução.**
 
 ```bash
-python -m unittest discover -s tests -v                                                   # 14 verificações
+python -m unittest discover -s tests -v                                                   
 python src/pipeline.py    --dataset dataset_m3 --output results/m3_teste --split-file dataset/split.csv
 python src/experimentos.py --dataset dataset_m3 --output results/m3_teste_exp --split-file dataset/split.csv
 python src/experimentos.py --dataset dataset_ajuste_m3 --output results/m3_ajuste --split-file dataset/split.csv
-python src/make_figures.py --results results/m3_teste --out docs/figs                     # figuras 1 e 2
+python src/make_figures.py --results results/m3_teste --out docs/figs                   
 ```
-
-**Atenção:** `--dataset dataset` processaria as 20.000 imagens (horas). Use as pastas de links acima.
-
-**Determinismo e recursos.** Pipeline determinístico, em CPU; sementes só no sorteio das amostras (2026 e 7). Medido em AMD Ryzen 5 5600G (12 threads), 12 GB de RAM, Linux: `pipeline.py` em 200 imagens leva cerca de 3 min (175 s); `experimentos.py` (12 variantes com OCR) cerca de 15 min. Duas execuções seguidas do pipeline geraram CSVs idênticos. Sem o binário Tesseract, o pipeline roda e `texto_lido` fica vazio. Exemplo mínimo: com `dataset/cars-br/img_000029.jpg` em `dataset_m3/`, `results/m3_teste/cadeia/img_000029/automatica/` traz `01_cantos.jpg`, `02_retificada.png`, `03_componentes.png`, e `quadro_por_imagem.csv` registra a leitura "OYX4758".
 
 **Referências.**
 
